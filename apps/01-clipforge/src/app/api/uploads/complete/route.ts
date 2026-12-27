@@ -21,23 +21,35 @@ export async function POST(req: Request) {
   }
 
   const db = getDb();
-  const [project] = await db
-    .select()
-    .from(projects)
-    .where(
-      and(
-        eq(projects.id, parsed.data.projectId),
-        eq(projects.workspaceId, ctx.workspace.id),
-      ),
-    );
-  if (!project) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const where = and(
+    eq(projects.id, parsed.data.projectId),
+    eq(projects.workspaceId, ctx.workspace.id),
+  );
 
-  await recordUpload(ctx.workspace.id, project.id);
+  const [claimed] = await db
+    .update(projects)
+    .set({ status: "importing" })
+    .where(and(where, eq(projects.status, "uploaded")))
+    .returning({ id: projects.id });
+
+  if (!claimed) {
+    const [row] = await db
+      .select({ status: projects.status })
+      .from(projects)
+      .where(where);
+    if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (row.status !== "uploaded") {
+      return NextResponse.json({ ok: true });
+    }
+    return NextResponse.json({ error: "Conflict" }, { status: 409 });
+  }
+
+  await recordUpload(ctx.workspace.id, claimed.id);
 
   const plan = planFor(ctx.workspace.plan);
   await enqueuePipeline({
     type: "process_project",
-    projectId: project.id,
+    projectId: claimed.id,
     priority: plan.priorityRender,
   });
 
