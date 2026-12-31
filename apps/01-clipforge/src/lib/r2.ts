@@ -5,14 +5,8 @@
  * with a presigned URL. Rendered clips are served from a public bucket URL.
  */
 
-import {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-} from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { Readable } from "node:stream";
 import { env } from "@/lib/env";
 
 let _client: S3Client | null = null;
@@ -64,22 +58,6 @@ export async function putObject(
       Body: body,
       ContentType: contentType,
     }),
-  );
-}
-
-export async function getObjectBuffer(key: string): Promise<Buffer> {
-  const res = await client().send(
-    new GetObjectCommand({ Bucket: env.r2.bucket, Key: key }),
-  );
-  const stream = res.Body as Readable;
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
-}
-
-export async function deleteObject(key: string): Promise<void> {
-  await client().send(
-    new DeleteObjectCommand({ Bucket: env.r2.bucket, Key: key }),
   );
 }
 
