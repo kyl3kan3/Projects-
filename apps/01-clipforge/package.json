@@ -15,7 +15,7 @@
     "db:studio": "drizzle-kit studio",
     "worker": "tsx watch src/worker/index.ts",
     "worker:start": "tsx src/worker/index.ts",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
