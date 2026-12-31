@@ -340,7 +340,8 @@ export async function reRenderClip(clipId: string): Promise<void> {
   const plan = planFor(ws?.plan);
 
   // Fall back to the candidate's original bounds when only one edge was edited.
-  const [cand] = clip.candidateId
+  const needsBounds = clip.editedStartMs == null || clip.editedEndMs == null;
+  const [cand] = needsBounds && clip.candidateId
     ? await db.select().from(clipCandidates).where(eq(clipCandidates.id, clip.candidateId))
     : [];
   const startMs = clip.editedStartMs ?? cand?.startMs ?? 0;
